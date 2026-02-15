@@ -1,0 +1,71 @@
+openapi: 3.0.3
+info:
+  title: Smart Airport Ride Pooling API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+
+  /requests:
+    post:
+      summary: Create ride request (idempotent)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [idempotencyKey, passengerName, pickupLat, pickupLng, seatsRequired, luggageUnits, pickupTime, detourTolerancePct]
+              properties:
+                idempotencyKey: { type: string }
+                passengerName: { type: string }
+                pickupLat: { type: number }
+                pickupLng: { type: number }
+                seatsRequired: { type: integer, minimum: 1, maximum: 4 }
+                luggageUnits: { type: integer, minimum: 0, maximum: 20 }
+                pickupTime: { type: string, format: date-time }
+                detourTolerancePct: { type: number, example: 0.3 }
+      responses:
+        "201": { description: Created }
+        "409": { description: Duplicate idempotency key }
+
+  /requests/{id}/cancel:
+    post:
+      summary: Cancel a request (real-time cancellation)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string }
+      responses:
+        "200": { description: Cancelled }
+
+  /matching/run-once:
+    post:
+      summary: Run one matching transaction (demo endpoint)
+      responses:
+        "200": { description: Matched one pending request or none }
+
+  /pools/{id}:
+    get:
+      summary: Get pool details
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: Pool details }
